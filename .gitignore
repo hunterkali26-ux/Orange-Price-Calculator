@@ -1,0 +1,17 @@
+*.apk
+*.aab
+*.iml
+.gradle
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+*.keystore
+*.jks
+.DS_Store
+**/libc++_shared.so
+**/.cxx/
+**/externalNativeBuild/
+**/captures/
+**/build/

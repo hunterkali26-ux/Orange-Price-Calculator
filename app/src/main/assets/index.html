@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Orange Price Calculator</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  body { font-family: Arial, Helvetica, sans-serif; }
+  .calc-bg {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 30% 20%, #ffb366 0%, transparent 40%),
+                linear-gradient(135deg, #FF9A3D 0%, #F47B20 50%, #D95813 100%);
+    z-index: 0;
+  }
+  #calculator {
+    position: relative; z-index: 1; width: 100%; max-width: 420px;
+    margin: 0 auto; padding: env(safe-area-inset-top, 0) 16px 32px 16px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #display {
+    width: 100%; text-align: right; padding: 12px 8px;
+    font-size: 48px; font-weight: 400; color: #fff; min-height: 60px;
+    word-wrap: break-word; overflow-wrap: break-word;
+  }
+  .buttons { display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 10px; width: 100%; margin-top: 10px; }
+  .btn {
+    width: 100%; aspect-ratio: 1; border-radius: 50%; border: none;
+    font-size: 26px; font-weight: 500; display: flex; align-items: center;
+    justify-content: center; cursor: pointer; touch-action: manipulation;
+    transition: transform 0.05s, filter 0.05s;
+  }
+  .btn:active { transform: scale(0.92); }
+  .btn.num { background: rgba(255,255,255,0.2); color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.5);
+    backdrop-filter: blur(4px); }
+  .btn.util { background: rgba(255,248,220,0.25); color: #8a4a0b;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.6);
+    backdrop-filter: blur(4px); }
+  .btn.op { background: rgba(255,255,255,0.3); color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.5);
+    backdrop-filter: blur(4px); }
+  .btn.eq { background: rgba(255,248,220,0.3); color: #D95813;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.6);
+    backdrop-filter: blur(4px); }
+  .btn.wide { grid-column: span 2; border-radius: 40px; }
+  #presentation {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 10; display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #FF9A3D 0%, #F47B20 50%, #D95813 100%);
+  }
+  #presentation.visible { display: flex; }
+  #result-value {
+    font-size: 366px; font-weight: 900; color: #000;
+    font-family: "Arial Narrow", "Roboto Condensed", "sans-serif-condensed", sans-serif;
+    line-height: 0.9; letter-spacing: -2px; text-align: center;
+    margin: 0; width: 100%; display: flex; align-items: center; justify-content: center;
+  }
+  #back-btn {
+    position: fixed; top: 12px; left: 12px; width: 44px; height: 44px;
+    border-radius: 50%; background: rgba(0,0,0,0.35); border: none;
+    color: #fff; font-size: 20px; font-weight: 700; display: flex;
+    align-items: center; justify-content: center; cursor: pointer;
+    touch-action: manipulation; z-index: 20;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+  }
+  #back-btn:active { transform: scale(0.92); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="calc-bg"></div>
+<div id="calculator">
+  <div id="display">0</div>
+  <div class="buttons">
+    <button class="btn util" data-ac>AC</button>
+    <button class="btn util" data-sign>±</button>
+    <button class="btn util" data-pct>%</button>
+    <button class="btn op" data-op="/">÷</button>
+    <button class="btn num" data-num="7">7</button>
+    <button class="btn num" data-num="8">8</button>
+    <button class="btn num" data-num="9">9</button>
+    <button class="btn op" data-op="*">×</button>
+    <button class="btn num" data-num="4">4</button>
+    <button class="btn num" data-num="5">5</button>
+    <button class="btn num" data-num="6">6</button>
+    <button class="btn op" data-op="-">−</button>
+    <button class="btn num" data-num="1">1</button>
+    <button class="btn num" data-num="2">2</button>
+    <button class="btn num" data-num="3">3</button>
+    <button class="btn op" data-op="+">+</button>
+    <button class="btn num wide" data-num="0">0</button>
+    <button class="btn num" data-dec>.</button>
+    <button class="btn op eq" data-eq>=</button>
+  </div>
+</div>
+<div id="presentation">
+  <div id="result-value">0</div>
+</div>
+<button id="back-btn" aria-label="Back">&#9664;</button>
+<script>
+(function(){
+  const display = document.getElementById('display');
+  const presentation = document.getElementById('presentation');
+  const resultValue = document.getElementById('result-value');
+  const backBtn = document.getElementById('back-btn');
+  const buttons = document.querySelectorAll('.btn');
+  let current = '0';
+  let previous = null;
+  let operator = null;
+  let waiting = false;
+  function format(num) {
+    if (num === null || num === undefined || !isFinite(num)) return 'Error';
+    let s = String(num);
+    if (s.indexOf('e') !== -1 || s.indexOf('E') !== -1) {
+      s = num.toFixed(10).replace(/\.?0+$/, '');
+    }
+    if (s.indexOf('.') !== -1) {
+      s = s.replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.$/, '');
+    }
+    if (s.length > 12) {
+      s = parseFloat(s).toExponential(6);
+    }
+    return s;
+  }
+  function updateDisplay() {
+    display.textContent = format(parseFloat(current));
+  }
+  function clearAll() {
+    current = '0'; previous = null; operator = null; waiting = false;
+    updateDisplay();
+  }
+  function inputNumber(digit) {
+    if (waiting) { current = digit; waiting = false; }
+    else {
+      if (current === '0' && digit !== '.') current = digit;
+      else if (digit === '.' && current.indexOf('.') !== -1) return;
+      else current += digit;
+    }
+    updateDisplay();
+  }
+  function inputDecimal() {
+    if (waiting) { current = '0.'; waiting = false; updateDisplay(); return; }
+    if (current.indexOf('.') === -1) { current += '.'; updateDisplay(); }
+  }
+  function toggleSign() {
+    if (current === '0') return;
+    if (current.indexOf('-') === 0) current = current.slice(1);
+    else current = '-' + current;
+    updateDisplay();
+  }
+  function percent() {
+    current = String(parseFloat(current) / 100);
+    updateDisplay();
+  }
+  function setOp(op) {
+    const val = parseFloat(current);
+    if (previous !== null && operator && !waiting) {
+      const res = compute(previous, val, operator);
+      if (res === null) { clearAll(); display.textContent = 'Error'; return; }
+      current = format(res); previous = res;
+    } else {
+      previous = val;
+    }
+    operator = op; waiting = true;
+  }
+  function compute(a, b, op) {
+    switch(op) {
+      case '+': return a + b;
+      case '-': return a - b;
+      case '*': return a * b;
+      case '/': return b === 0 ? null : a / b;
+    }
+    return null;
+  }
+  function equals() {
+    if (previous === null || operator === null) return;
+    const val = parseFloat(current);
+    const res = compute(previous, val, operator);
+    if (res === null) {
+      display.textContent = 'Error';
+      current = '0'; previous = null; operator = null; waiting = false;
+      return;
+    }
+    const out = format(res);
+    current = String(res);
+    previous = null; operator = null; waiting = false;
+    showPresentation(out);
+  }
+  function showPresentation(text) {
+    resultValue.textContent = text;
+    presentation.classList.add('visible');
+    document.getElementById('calculator').style.display = 'none';
+    fitResult(text);
+    if (window.AndroidBridge) {
+      window.AndroidBridge.onEqualsPressed(text);
+    }
+  }
+  function hidePresentation() {
+    presentation.classList.remove('visible');
+    document.getElementById('calculator').style.display = '';
+    updateDisplay();
+    // Do not notify the bridge here; the bridge (Kotlin) calls hidePresentation()
+    // back when exiting presentation mode, which would otherwise loop.
+  }
+  function fitResult(text) {
+    const el = resultValue;
+    el.style.transform = 'scaleX(1)';
+    el.style.transformOrigin = 'center';
+    const wrap = el.parentElement;
+    const wrapW = wrap.clientWidth;
+    const elW = el.scrollWidth || el.offsetWidth;
+    if (elW > wrapW && wrapW > 0) {
+      const scale = Math.max(0.35, wrapW / elW);
+      el.style.transform = 'scaleX(' + scale + ')';
+    }
+  }
+  window.addEventListener('resize', function(){
+    if (presentation.classList.contains('visible')) {
+      fitResult(resultValue.textContent);
+    }
+  });
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (btn.hasAttribute('data-num')) inputNumber(btn.getAttribute('data-num'));
+      else if (btn.hasAttribute('data-dec')) inputDecimal();
+      else if (btn.hasAttribute('data-ac')) clearAll();
+      else if (btn.hasAttribute('data-sign')) toggleSign();
+      else if (btn.hasAttribute('data-pct')) percent();
+      else if (btn.hasAttribute('data-op')) setOp(btn.getAttribute('data-op'));
+      else if (btn.hasAttribute('data-eq')) equals();
+    }, {passive: false});
+  });
+  backBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    hidePresentation();
+    if (window.AndroidBridge) {
+      window.AndroidBridge.onBackPressed();
+    }
+  }, {passive: false});
+  window.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') {
+      if (presentation.classList.contains('visible')) hidePresentation();
+    }
+  });
+})();
+</script>
+</body>
+</html>
